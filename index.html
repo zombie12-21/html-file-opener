@@ -25,6 +25,7 @@
     <label for="fileInput">Open HTML</label>
     <input id="fileInput" type="file" accept="text/html,.html,.htm">
     <button id="openBlank" type="button">Open blank page</button>
+    <button id="openNewPage" type="button">Open in new tab</button>
     <button id="saveProgress" type="button">Save progress</button>
     <button id="clearProgress" type="button">Clear saved</button>
     <button id="gameMode" type="button">Game mode</button>
@@ -76,6 +77,27 @@
       status.textContent = '';
       fileInput.value = '';
       focusGame();
+    });
+
+    document.querySelector('#openNewPage').addEventListener('click', () => {
+      const html = localStorage.getItem(SAVE_KEY);
+      if (!html) {
+        status.textContent = 'Open a game first';
+        return;
+      }
+
+      const blob = new Blob([html], { type: 'text/html' });
+      const url = URL.createObjectURL(blob);
+      const newPage = window.open(url, '_blank', 'noopener,noreferrer');
+
+      if (!newPage) {
+        URL.revokeObjectURL(url);
+        status.textContent = 'Popup blocked — allow popups for this page';
+        return;
+      }
+
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      status.textContent = `Opened ${localStorage.getItem(NAME_KEY) || 'HTML'} in a new tab`;
     });
 
     document.querySelector('#saveProgress').addEventListener('click', () => {

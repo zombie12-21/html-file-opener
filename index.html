@@ -7,148 +7,23 @@
   <style>
     :root { color-scheme: dark; font-family: system-ui, sans-serif; }
     * { box-sizing: border-box; }
-    body { margin: 0; height: 100vh; background: #10131a; color: #edf1f7; display: grid; grid-template-rows: auto 1fr; }
-    body.game-mode { grid-template-rows: 1fr; }
-    header { display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: #181d27; border-bottom: 1px solid #303746; }
-    body.game-mode header { display: none; }
+    body { margin: 0; min-height: 100vh; background: #10131a; color: #edf1f7; display: grid; grid-template-rows: auto 1fr; }
+    header { display: flex; align-items: center; padding: 12px 16px; background: #181d27; border-bottom: 1px solid #303746; }
     h1 { font-size: 18px; margin: 0 auto 0 0; }
-    button, label { border: 1px solid #4b5568; background: #252c38; color: inherit; border-radius: 8px; padding: 8px 12px; cursor: pointer; }
-    button:hover, label:hover { background: #303848; }
-    input { display: none; }
+    .tag { border: 1px solid #4b5568; background: #252c38; color: #b6c0d1; border-radius: 999px; padding: 6px 10px; font-size: 13px; }
     iframe { width: 100%; height: 100%; border: 0; background: white; }
-    #status { color: #b6c0d1; font-size: 13px; }
   </style>
 </head>
 <body>
   <header>
     <h1>HTML File Opener</h1>
-    <label for="fileInput">Open HTML</label>
-    <input id="fileInput" type="file" accept="text/html,.html,.htm">
-    <button id="openBlank" type="button">Open blank page</button>
-    <button id="openNewPage" type="button">Open in new tab</button>
-    <button id="saveProgress" type="button">Save progress</button>
-    <button id="clearProgress" type="button">Clear saved</button>
-    <button id="gameMode" type="button">Game mode</button>
-    <button id="fullscreen" type="button">Fullscreen</button>
-    <span id="status"></span>
+    <span class="tag">HTML and CSS only</span>
   </header>
-  <iframe id="preview" title="HTML preview" tabindex="0" allow="fullscreen *; pointer-lock *; keyboard-map *" allowfullscreen sandbox="allow-scripts allow-modals allow-forms allow-pointer-lock allow-downloads allow-popups allow-same-origin"></iframe>
-
-  <script>
-    const fileInput = document.querySelector('#fileInput');
-    const preview = document.querySelector('#preview');
-    const status = document.querySelector('#status');
-    const SAVE_KEY = 'html-file-opener:last-html';
-    const NAME_KEY = 'html-file-opener:last-name';
-
-    function focusGame() {
-      preview.focus({ preventScroll: true });
-      try {
-        preview.contentWindow?.focus();
-        preview.contentWindow?.document?.body?.focus?.();
-      } catch (_) {}
-    }
-
-    function saveFile(html, name) {
-      try {
-        localStorage.setItem(SAVE_KEY, html);
-        localStorage.setItem(NAME_KEY, name);
-        status.textContent = `Saved ${name}`;
-        return true;
-      } catch (_) {
-        status.textContent = 'Could not save: browser storage is full or unavailable';
-        return false;
-      }
-    }
-
-    fileInput.addEventListener('change', async () => {
-      const file = fileInput.files[0];
-      if (!file) return;
-
-      status.textContent = `Loading ${file.name}…`;
-      const html = await file.text();
-      preview.srcdoc = html;
-      saveFile(html, file.name);
-      setTimeout(focusGame, 150);
-    });
-
-    document.querySelector('#openBlank').addEventListener('click', () => {
-      preview.srcdoc = '<!doctype html><title>Blank</title><main style="font-family:system-ui;padding:2rem"><h1>Blank page</h1><p>Choose an HTML file to preview it.</p></main>';
-      status.textContent = '';
-      fileInput.value = '';
-      focusGame();
-    });
-
-    document.querySelector('#openNewPage').addEventListener('click', () => {
-      const html = localStorage.getItem(SAVE_KEY);
-      if (!html) {
-        status.textContent = 'Open a game first';
-        return;
-      }
-
-      const blob = new Blob([html], { type: 'text/html' });
-      const url = URL.createObjectURL(blob);
-      const newPage = window.open(url, '_blank', 'noopener,noreferrer');
-
-      if (!newPage) {
-        URL.revokeObjectURL(url);
-        status.textContent = 'Popup blocked — allow popups for this page';
-        return;
-      }
-
-      setTimeout(() => URL.revokeObjectURL(url), 60000);
-      status.textContent = `Opened ${localStorage.getItem(NAME_KEY) || 'HTML'} in a new tab`;
-    });
-
-    document.querySelector('#saveProgress').addEventListener('click', () => {
-      const savedName = localStorage.getItem(NAME_KEY) || 'game';
-      const savedHtml = localStorage.getItem(SAVE_KEY);
-      if (!savedHtml) {
-        status.textContent = 'Open a game first';
-        return;
-      }
-      status.textContent = `Progress saved for ${savedName}`;
-    });
-
-    document.querySelector('#clearProgress').addEventListener('click', () => {
-      localStorage.removeItem(SAVE_KEY);
-      localStorage.removeItem(NAME_KEY);
-      status.textContent = 'Saved HTML cleared';
-    });
-
-    document.querySelector('#gameMode').addEventListener('click', () => {
-      document.body.classList.add('game-mode');
-      focusGame();
-    });
-
-    document.querySelector('#fullscreen').addEventListener('click', async () => {
-      document.body.classList.add('game-mode');
-      try {
-        await preview.requestFullscreen();
-      } catch (_) {
-        await document.documentElement.requestFullscreen?.();
-      }
-      focusGame();
-    });
-
-    // Clicking anywhere in the game surface gives keyboard and mouse capture
-    // back to the iframe instead of leaving focus on the opener controls.
-    preview.addEventListener('pointerdown', () => setTimeout(focusGame, 0));
-    preview.addEventListener('mousedown', () => setTimeout(focusGame, 0));
-    preview.addEventListener('load', () => setTimeout(focusGame, 100));
-
-    window.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape') document.body.classList.remove('game-mode');
-    });
-
-    const savedHtml = localStorage.getItem(SAVE_KEY);
-    const savedName = localStorage.getItem(NAME_KEY);
-    if (savedHtml) {
-      preview.srcdoc = savedHtml;
-      status.textContent = `Restored ${savedName || 'saved game'}`;
-    } else {
-      preview.srcdoc = '<!doctype html><title>HTML File Opener</title><main style="font-family:system-ui;padding:2rem;color:#172033"><h1>HTML File Opener</h1><p>Choose an HTML game or app from your device. Click the game after opening it to capture keyboard and mouse input.</p></main>';
-    }
-  </script>
+  <iframe
+    title="HTML preview"
+    tabindex="0"
+    sandbox="allow-forms allow-downloads allow-popups"
+    srcdoc="<!doctype html><html lang='en'><head><meta charset='utf-8'><title>HTML preview</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;font-family:system-ui,sans-serif;color:#172033;background:#f7f9fc}main{max-width:560px;padding:32px;text-align:center}h1{margin-top:0}p{line-height:1.6}</style></head><body><main><h1>JavaScript-free HTML opener</h1><p>Local file preview requires browser JavaScript and cannot run with JavaScript disabled.</p></main></body></html>"
+  ></iframe>
 </body>
 </html>
